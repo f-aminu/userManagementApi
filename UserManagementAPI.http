@@ -1,0 +1,149 @@
+@baseUrl = http://localhost:5000
+@token = techhive-dev-token-change-me
+
+### =========== AUTHENTICATION MIDDLEWARE ===========
+
+### No token (expect 401 + {"error":"Unauthorized."} + WWW-Authenticate header)
+GET {{baseUrl}}/api/users
+
+### Invalid token (expect 401)
+GET {{baseUrl}}/api/users
+Authorization: Bearer wrong-token
+
+### Wrong scheme (expect 401)
+GET {{baseUrl}}/api/users
+Authorization: Basic {{token}}
+
+### Empty bearer token (expect 401)
+GET {{baseUrl}}/api/users
+Authorization: Bearer
+
+### Valid token (expect 200)
+GET {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+
+### Invalid token on a write request, nothing must be created (expect 401)
+POST {{baseUrl}}/api/users
+Authorization: Bearer wrong-token
+Content-Type: application/json
+
+{
+  "name": "Intruder",
+  "email": "intruder@example.com",
+  "department": "IT"
+}
+
+### =========== ERROR-HANDLING MIDDLEWARE ===========
+
+### Unhandled exception (expect 500 + {"error":"Internal server error."}; Development only)
+GET {{baseUrl}}/api/debug/error
+Authorization: Bearer {{token}}
+
+### Unknown route (expect 404 + {"error":"Resource not found."})
+GET {{baseUrl}}/api/nothing-here
+Authorization: Bearer {{token}}
+
+### Malformed JSON (expect 400 + {"error":"Bad request."})
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Broken",
+
+### Wrong content type (expect 415 + {"error":"Unsupported media type."})
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: text/plain
+
+hello
+
+### =========== LOGGING MIDDLEWARE ===========
+### Run any request above and check the console. For each request you should see
+###   Incoming request: GET /api/users
+###   Outgoing response: GET /api/users -> 200 in 3 ms
+### Requests rejected with 401 show a "Rejected unauthenticated request" warning instead.
+
+### =========== CRUD (all need the token) ===========
+
+### Get all users (expect 200)
+GET {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+
+### Paging (expect 200, one user)
+GET {{baseUrl}}/api/users?page=1&pageSize=1
+Authorization: Bearer {{token}}
+
+### Invalid paging (expect 400)
+GET {{baseUrl}}/api/users?page=0&pageSize=1000
+Authorization: Bearer {{token}}
+
+### Get one user (expect 200)
+GET {{baseUrl}}/api/users/1
+Authorization: Bearer {{token}}
+
+### Get a user that does not exist (expect 404)
+GET {{baseUrl}}/api/users/999
+Authorization: Bearer {{token}}
+
+### Create a valid user (expect 201)
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Chidi Eze",
+  "email": "chidi.eze@techhive.com",
+  "department": "IT"
+}
+
+### Invalid data (expect 400 with validation details)
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "not-an-email",
+  "department": ""
+}
+
+### Duplicate email (expect 409)
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Duplicate Ada",
+  "email": "ADA.OKAFOR@techhive.com",
+  "department": "HR"
+}
+
+### Update a user (expect 200)
+PUT {{baseUrl}}/api/users/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ada Okafor-Bello",
+  "email": "ada.okafor@techhive.com",
+  "department": "HR"
+}
+
+### Update a user that does not exist (expect 404)
+PUT {{baseUrl}}/api/users/999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ghost User",
+  "email": "ghost@techhive.com",
+  "department": "IT"
+}
+
+### Delete a user (expect 204)
+DELETE {{baseUrl}}/api/users/2
+Authorization: Bearer {{token}}
+
+### Delete the same user again (expect 404)
+DELETE {{baseUrl}}/api/users/2
+Authorization: Bearer {{token}}
